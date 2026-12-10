@@ -135,7 +135,7 @@ import { chartColor } from '../utils/chartColors.js'
 import { cleanInstrument, collectionColour, collectionTag, formatBig, formatBytes, formatNum } from '../utils/format.js'
 
 const props = defineProps({
-  // [{ accession, title, kind, why }], resolved to their current version from the catalogue
+  // [{ accession, title, kind, why }], each resolved to the accession's first dataset in the catalogue
   examples: { type: Array, default: () => [] },
   query: { type: String, default: '' },
 })

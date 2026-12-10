@@ -37,14 +37,14 @@
         </div>
         <EvaluationBadge :record="evaluation" />
         <div v-if="versions.length > 1" class="versions">
-          <span class="versions-label">{{ versions.length }} versions of {{ dataset.accession }}:</span>
+          <span class="versions-label">{{ versions.length }} processed datasets under {{ dataset.accession }}:</span>
           <router-link
             v-for="v in versions"
             :key="v.dataset_ref"
             :to="datasetPath({ collection: v.collection || collectionName, dataset_ref: v.dataset_ref })"
             class="version-link"
             :class="{ current: v.dataset_ref === dataset.dataset_ref }"
-          >{{ v.organism || v.dataset_ref }} <EvaluationChip :dataset-ref="v.dataset_ref" /></router-link>
+          >{{ versionLabel(v) }} <EvaluationChip :dataset-ref="v.dataset_ref" /></router-link>
         </div>
         <DatasetPanel :dataset="dataset" variant="full" />
       </template>
@@ -69,6 +69,13 @@ const accession = computed(() => route.params.pxd)
 const collectionName = computed(() => route.params.name)
 const refHash = computed(() => route.params.hash || null)
 const versions = computed(() => (Array.isArray(dataset.value?.versions) ? dataset.value.versions : []))
+// A dataset's organism, with its hash when another dataset of the accession has the same
+// organism (PXD048538: phosphoproteome and whole proteome, both human).
+function versionLabel(v) {
+  const hash = v.dataset_ref.split('/')[1]
+  if (!v.organism) return hash
+  return versions.value.some((o) => o !== v && o.organism === v.organism) ? `${v.organism} · ${hash}` : v.organism
+}
 
 const dataset = ref(null)
 const loading = ref(true)

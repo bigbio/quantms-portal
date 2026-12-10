@@ -60,10 +60,11 @@
               <router-link v-if="dsInfo.collection" :to="`/collections/${dsInfo.collection}`">{{ dsInfo.collection_title || dsInfo.collection }}</router-link>
               <router-link v-if="dsInfo.collection" :to="`/collections/${dsInfo.collection}/${overview.accession}/${overview.phash}`">Dataset page</router-link>
               <a v-if="dsInfo.source_url" :href="dsInfo.source_url" target="_blank" rel="noopener">{{ dsInfo.source }} {{ overview.accession }}</a>
-              <a :href="browseUrl(visibleRef)" target="_blank" rel="noopener">Files<template v-if="isCurrent && dsInfo.total_size"> · {{ formatBytes(dsInfo.total_size) }}</template></a>
+              <a :href="browseUrl(visibleRef)" target="_blank" rel="noopener">Files<template v-if="infoIsOpenRef && dsInfo.total_size"> · {{ formatBytes(dsInfo.total_size) }}</template></a>
             </p>
-            <p v-if="dsInfo && !isCurrent && dsInfo.dataset_ref" class="qx-hint qx-dataset-version">
-              The catalogue lists <router-link :to="{ query: { ref: dsInfo.dataset_ref } }">{{ dsInfo.dataset_ref }}</router-link> as this dataset's current version.
+            <p v-if="otherRefs.length" class="qx-hint qx-dataset-version">
+              The catalogue has {{ dsInfo.versions.length }} processed datasets under {{ overview.accession }}, which can be separate subsets or reprocessings. Others:
+              <template v-for="(v, i) in otherRefs.slice(0, 3)" :key="v.dataset_ref">{{ i ? ', ' : '' }}<router-link :to="{ query: { ref: v.dataset_ref } }">{{ v.dataset_ref.split('/')[1] }}</router-link><template v-if="v.peptides"> ({{ formatNum(v.peptides) }} peptides)</template></template><template v-if="otherRefs.length > 3"> and {{ otherRefs.length - 3 }} more<template v-if="dsInfo.collection"> on the <router-link :to="`/collections/${dsInfo.collection}/${overview.accession}/${overview.phash}`">Dataset page</router-link></template></template>.
             </p>
           </div>
           <dl class="qx-dataset-facts">
@@ -411,7 +412,7 @@ import { analysisDesign } from '../qpxAnalysis.js'
 import { apiGet } from '../api.js'
 import { DATASET_SEARCH_BASE, browseUrl } from '../config.js'
 import { formatCell } from '../qpxFormat.js'
-import { formatBytes } from '../utils/format.js'
+import { formatBytes, formatNum } from '../utils/format.js'
 import { annotation, colourFields, colourScale, GROUPED_FIELDS, runAnnotation, useSampleGroups } from '../sampleColors.js'
 
 const route = useRoute()
@@ -492,9 +493,13 @@ const tab = ref('overview')
 
 const overview = ref(null)
 const filesList = ref([])
-// The dataset's catalogue entry (dataset search), describing its current version.
+// The accession's catalogue entry (dataset search). Its title and links hold for every
+// dataset under the accession; its sizes and counts describe its own dataset_ref only.
 const dsInfo = ref(null)
-const isCurrent = computed(() => dsInfo.value?.dataset_ref === visibleRef.value)
+const infoIsOpenRef = computed(() => dsInfo.value?.dataset_ref === visibleRef.value)
+// The accession's other processed datasets. They can be separate subsets of the project
+// (PXD048538: phosphoproteome and whole proteome) or reprocessings, so none is named current.
+const otherRefs = computed(() => (dsInfo.value?.versions || []).filter((v) => v.dataset_ref !== visibleRef.value))
 // one array per dataset: the citation block reloads whenever it gets a new one
 const citeRefs = computed(() => [visibleRef.value])
 
@@ -666,8 +671,8 @@ function resetDerived() {
   tabLoaded.clear()
 }
 
-//: Start-page examples, by accession; the catalogue gives their current version, so
-//: they describe what to look at, not numbers that a republish changes.
+//: Start-page examples, by accession; each opens the accession's first dataset in the
+//: catalogue, so they describe what to look at, not numbers that a republish changes.
 const START_EXAMPLES = [
   { accession: 'MSV000085836', title: 'CCLE cell lines', kind: 'TMT, fractionated',
     why: 'Many plexes: compare runs within a fraction and channels within a plex on the QC tab.' },

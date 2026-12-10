@@ -64,6 +64,24 @@ describe('DatasetDetail view', () => {
     expect(w.find('.version-link.current').text()).toContain('Fusobacterium')
   })
 
+  it('names datasets that share an organism by their hash too', async () => {
+    _clearEvaluationCache()
+    apiGet.mockReset()
+    apiGet.mockImplementation((base, path) => path.startsWith('/datasets/')
+      ? Promise.resolve({ accession: 'PXD9', title: 'T', collection: 'msnet', dataset_ref: 'PXD9/aaa',
+        versions: [{ dataset_ref: 'PXD9/aaa', organism: 'homo sapiens' }, { dataset_ref: 'PXD9/bbb', organism: 'homo sapiens' }] })
+      : Promise.reject(Object.assign(new Error('nf'), { status: 404 })))
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/collections/:name/:pxd', component: DatasetDetail }] })
+    router.push('/collections/msnet/PXD9')
+    await router.isReady()
+    const w = mount({ template: '<router-view />' }, { global: { plugins: [router], stubs } })
+    await flushPromises()
+    expect(w.find('.versions-label').text()).toBe('2 processed datasets under PXD9:')
+    const links = w.findAll('.version-link')
+    expect(links[0].text()).toContain('homo sapiens · aaa')
+    expect(links[1].text()).toContain('homo sapiens · bbb')
+  })
+
   describe('evaluation badge', () => {
     const rec = { verdict: 'PASS', dimensions: { ms: 'PASS', biology: 'WARN', metadata: 'NA' }, override: null, evaluator_version: '1', checks: [] }
     async function mountWith(evalImpl) {
