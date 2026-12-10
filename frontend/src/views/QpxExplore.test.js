@@ -55,7 +55,7 @@ describe('QpxExplore', () => {
   it('lists the catalogue on the start page and opens a row in the explorer', async () => {
     const w = await open({})
     expect(w.findAll('.qc-row').map((r) => r.find('.qc-acc').text())).toEqual(['MSV000085836', 'PXD048538', 'PXD2'])
-    // examples take their current version from the catalogue; one not in it is left out
+    // examples open the accession's first dataset in the catalogue; one not in it is left out
     expect(w.findAll('.qc-start').map((b) => b.find('code').text())).toEqual(['MSV000085836', 'PXD048538'])
     expect(w.find('.qc-totals').text()).toContain('510samples')
     await w.findAll('.qc-row')[2].trigger('click')
@@ -234,6 +234,20 @@ describe('QpxExplore', () => {
     await flushPromises()
     expect(proteinLoads()).toBe(2)
     expect(w.text()).toContain('P1')
+  })
+
+  it('lists the accession\'s other datasets without naming one current', async () => {
+    const plain = global.fetch.getMockImplementation()
+    const versions = [{ dataset_ref: 'PXD1/aaa', peptides: 15551 }, { dataset_ref: 'PXD1/abc', peptides: 134231 }]
+    global.fetch.mockImplementation(async (url) => (/dataset-search\/datasets\/PXD1$/.test(String(url))
+      ? { ok: true, status: 200, json: async () => ({ accession: 'PXD1', dataset_ref: 'PXD1/aaa', versions }) }
+      : plain(url)))
+    const w = await open({ ref: 'PXD1/abc' })
+    const hint = w.find('.qx-dataset-version')
+    expect(hint.text()).toContain('2 processed datasets under PXD1')
+    expect(hint.findAll('a').map((a) => a.text())).toEqual(['aaa'])
+    expect(hint.text()).toMatch(/aaa \(15.?551 peptides\)/)
+    expect(w.text()).not.toContain('current version')
   })
 
   it('sends sort parameters when a protein column is clicked', async () => {
